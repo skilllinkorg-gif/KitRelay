@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:local="clr-namespace:KitRelay" x:Class="KitRelay.MainPage"
+             Title="KitRelay" SafeAreaEdges="Container" BackgroundColor="{AppThemeBinding Light=#EFF5F3, Dark=#102421}">
+    <Grid RowDefinitions="Auto,Auto,Auto,*" RowSpacing="8" Padding="16,12">
+        <VerticalStackLayout Spacing="2">
+            <Label Text="EQUIPMENT HANDOFF LOG" FontAttributes="Bold" FontSize="12" />
+            <Label x:Name="Summary" FontSize="21" FontAttributes="Bold" />
+        </VerticalStackLayout>
+        <Grid Grid.Row="1" ColumnDefinitions="*,*" ColumnSpacing="8">
+            <Button Text="New handoff" BackgroundColor="#006453" TextColor="White" Clicked="AddClicked" />
+            <Button Grid.Column="1" Text="Export JSON" Clicked="ExportClicked" />
+        </Grid>
+        <HorizontalStackLayout Grid.Row="2" Spacing="10">
+            <Switch x:Name="ActiveOnly" Toggled="FilterChanged" SemanticProperties.Description="Show active loans only" />
+            <Label Text="Show active loans only" VerticalOptions="Center" />
+        </HorizontalStackLayout>
+        <CollectionView Grid.Row="3" x:Name="LoanList" SelectionMode="Single"
+                        SelectionChanged="LoanSelected" EmptyView="No handoffs to show.">
+            <CollectionView.ItemTemplate>
+                <DataTemplate x:DataType="local:Loan">
+                    <Border Padding="13" Margin="0,0,0,8" Stroke="#619188"
+                            BackgroundColor="{AppThemeBinding Light=White, Dark=#1A3630}">
+                        <VerticalStackLayout Spacing="3">
+                            <Label Text="{Binding Item}" FontSize="17" FontAttributes="Bold" />
+                            <Label Text="{Binding Detail}" />
+                            <Label Text="{Binding Status}" FontSize="12" FontAttributes="Bold" />
+                        </VerticalStackLayout>
+                    </Border>
+                </DataTemplate>
+            </CollectionView.ItemTemplate>
+        </CollectionView>
+    </Grid>
+</ContentPage>

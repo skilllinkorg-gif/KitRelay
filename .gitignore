@@ -1,0 +1,7 @@
+**/bin/
+**/obj/
+/artifacts/*
+!/artifacts/KitRelay.apk
+kitrelay-codespaces.zip
+*.keystore
+*.p12

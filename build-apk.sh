@@ -3,42 +3,28 @@ set -Eeuo pipefail
 trap 'printf "Build stopped at line %s. Read the error above.\n" "$LINENO" >&2' ERR
 cd "$(dirname "$0")"
 project="$PWD/KitRelay/KitRelay.csproj"
-tfm=net10.0-android
 out="$PWD/artifacts"
-mkdir -p "$out"
-rm -f "$out/KitRelay.apk" "$out/KitRelay.apk.sha256"
-
-# Keep these outside Git and separate from the Codespaces image SDK.
-export DOTNET_ROOT="$HOME/.kitrelay/dotnet10"
+root="$HOME/.kitrelay"
+export DOTNET_ROOT="$root/dotnet10"
 export DOTNET_CLI_TELEMETRY_OPTOUT=1
 export PATH="$DOTNET_ROOT:$PATH"
-sdk="$HOME/.kitrelay/android-sdk"
-jdk="$HOME/.kitrelay/jdk"
-mkdir -p "$DOTNET_ROOT" "$sdk" "$jdk"
-
+sdk="$root/android-sdk"
+jdk="$root/jdk"
+mkdir -p "$out" "$DOTNET_ROOT" "$sdk" "$jdk"
 if [[ ! -x "$DOTNET_ROOT/dotnet" ]]; then
-  curl -fsSL https://dot.net/v1/dotnet-install.sh -o "$HOME/.kitrelay/dotnet-install.sh"
-  bash "$HOME/.kitrelay/dotnet-install.sh" --channel 10.0 --quality GA --install-dir "$DOTNET_ROOT"
+  curl -fsSL https://dot.net/v1/dotnet-install.sh -o "$root/dotnet-install.sh"
+  bash "$root/dotnet-install.sh" --channel 10.0 --quality GA --install-dir "$DOTNET_ROOT"
 fi
-# Ignore an unrelated global.json that might exist above the repository.
-cd "$HOME/.kitrelay"
+cd "$root"
 dotnet --version
 dotnet workload install maui-android --skip-manifest-update
-# Microsoft target installs both SDKs. Paths must be absolute.
-dotnet build "$project" -t:InstallAndroidDependencies -f "$tfm" \
-  -p:AndroidSdkDirectory="$sdk" -p:JavaSdkDirectory="$jdk" \
-  -p:AcceptAndroidSDKLicenses=True
-
-java_bin="$(find "$jdk" -type f -path '*/bin/java' | sort | head -n 1)"
-if [[ ! -x "$java_bin" ]]; then
-  echo "Java executable not found under $jdk" >&2
-  exit 1
-fi
+dotnet build "$project" -t:InstallAndroidDependencies -f net10.0-android \
+  -p:AndroidSdkDirectory="$sdk" -p:JavaSdkDirectory="$jdk" -p:AcceptAndroidSDKLicenses=True
+java_bin="$(find "$jdk" -type f -path '*/bin/java' | sort | sed -n '1p')"
+[[ -x "$java_bin" ]] || { echo 'Java executable not found.' >&2; exit 1; }
 export JAVA_HOME="$(dirname "$(dirname "$java_bin")")"
 export PATH="$JAVA_HOME/bin:$PATH"
-
-key="$HOME/.kitrelay/classroom.p12"
-# Local classroom key only. Never upload it or use it for production.
+key="$root/classroom.p12"
 if [[ ! -f "$key" ]]; then
   (umask 077; keytool -genkeypair -noprompt -storetype PKCS12 -keystore "$key" \
     -storepass kitrelay-classroom -keypass kitrelay-classroom -alias kitrelay \
@@ -46,26 +32,18 @@ if [[ ! -f "$key" ]]; then
 fi
 publish_dir="$out/.publish"
 rm -rf "$publish_dir"
-dotnet publish "$project" -f "$tfm" -c Release -r android-arm64 -p:RuntimeIdentifiers=android-arm64 -o "$publish_dir" \
+dotnet publish "$project" -f net10.0-android -c Release -r android-arm64 -p:RuntimeIdentifiers=android-arm64 -o "$publish_dir" \
   -p:AndroidSdkDirectory="$sdk" -p:JavaSdkDirectory="$JAVA_HOME" \
-  -p:AndroidPackageFormats=apk -p:AndroidKeyStore=true \
-  -p:AndroidSigningKeyStore="$key" -p:AndroidSigningKeyAlias=kitrelay \
-  -p:AndroidSigningKeyPass=kitrelay-classroom -p:AndroidSigningStorePass=kitrelay-classroom
-
+  -p:AndroidPackageFormats=apk -p:AndroidKeyStore=true -p:AndroidSigningKeyStore="$key" \
+  -p:AndroidSigningKeyAlias=kitrelay -p:AndroidSigningKeyPass=kitrelay-classroom -p:AndroidSigningStorePass=kitrelay-classroom
 shopt -s nullglob nocaseglob
-signed_files=("$publish_dir"/*-signed.apk)
-if [[ ${#signed_files[@]} -ne 1 ]]; then
-  echo "Expected one signed APK in $publish_dir" >&2
-  exit 1
-fi
-signed="${signed_files[0]}"
+signed=("$publish_dir"/*-signed.apk)
+[[ ${#signed[@]} -eq 1 ]] || { echo 'Expected exactly one signed APK.' >&2; exit 1; }
 signer="$(find "$sdk/build-tools" -type f -name apksigner | sort -V | tail -n 1)"
-if [[ ! -x "$signer" ]]; then
-  echo 'Android apksigner not found.' >&2
-  exit 1
-fi
-"$signer" verify --verbose "$signed"
-cp "$signed" "$out/KitRelay.apk"
+[[ -x "$signer" ]] || { echo 'Android apksigner not found.' >&2; exit 1; }
+"$signer" verify --verbose "${signed[0]}"
+cp "${signed[0]}" "$out/KitRelay.apk.new"
+mv -f "$out/KitRelay.apk.new" "$out/KitRelay.apk"
 (cd "$out" && sha256sum KitRelay.apk > KitRelay.apk.sha256)
 ls -lh "$out/KitRelay.apk"
-printf 'Ready: artifacts/KitRelay.apk\n'
+printf 'Ready: artifacts/KitRelay.apk (KitRelay 3.0.0)\n'

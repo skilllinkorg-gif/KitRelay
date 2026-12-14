@@ -1,12 +1,9 @@
 using Android.App;
 using Android.Runtime;
-using Microsoft.Maui;
 using Microsoft.Maui.Hosting;
-
 namespace KitRelay;
-
 [Application]
-public class MainApplication(nint handle, JniHandleOwnership ownership) : MauiApplication(handle, ownership)
+public class MainApplication(nint handle,JniHandleOwnership ownership) : MauiApplication(handle,ownership)
 {
-    protected override MauiApp CreateMauiApp() => MauiProgram.CreateMauiApp();
+    protected override MauiApp CreateMauiApp()=>MauiProgram.CreateMauiApp();
 }

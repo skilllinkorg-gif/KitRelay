@@ -1,40 +1,27 @@
-using Microsoft.Maui.Controls;
-
+using System.Globalization;
 namespace KitRelay;
-
 public partial class EditPage : ContentPage
 {
-    private readonly Loan? existing;
-    private readonly Func<Loan, Task> save;
-
-    public EditPage(Loan? existing, Func<Loan, Task> save)
+    private readonly Loan? original;private readonly LoanStore store;private readonly string action;
+    public EditPage(Loan? original,LoanStore store,string action)
     {
-        this.existing = existing;
-        this.save = save;
-        InitializeComponent();
-        Title = existing is null ? "New handoff" : "Edit handoff";
-        ItemField.Text = existing?.Item;
-        BorrowerField.Text = existing?.Borrower;
-        DueField.Date = existing?.DueDate ?? DateTime.Today.AddDays(1);
+        this.original=original;this.store=store;this.action=action;InitializeComponent();
+        Title=action=="Duplicated"?"Duplicate handoff":action is "Created" or "Checked out"?"New handoff":"Edit handoff";
+        DateField.MaximumDate=new DateTime(2100,12,31);DateField.MinimumDate=new DateTime(1900,1,1);DateField.Date=original?.DueDate??DateTime.Today.AddDays(1);
+        ItemField.Text=original?.Item;BorrowerField.Text=original?.Borrower;Qty.Text=(original?.Quantity??1).ToString(CultureInfo.InvariantCulture);
+        TagField.Text=original?.Tag;CategoryField.Text=original?.Category;LocationField.Text=original?.Location;NotesField.Text=original?.Notes;
     }
-
-    private async void SaveClicked(object? sender, EventArgs e)
+    private async void SaveClicked(object? s,EventArgs e)
     {
-        if (!SaveButton.IsEnabled) return;
-        var item = ItemField.Text?.Trim();
-        var borrower = BorrowerField.Text?.Trim();
-        if (string.IsNullOrWhiteSpace(item) || string.IsNullOrWhiteSpace(borrower) || DueField.Date is not DateTime due)
-        {
-            await DisplayAlertAsync("Check the form", "Enter an equipment name, a borrower, and a due date.", "OK");
-            return;
-        }
-        SaveButton.IsEnabled = false;
+        if(!Save.IsEnabled)return;Save.IsEnabled=false;
         try
         {
-            await save(new Loan(existing?.Id ?? Guid.NewGuid(), item, borrower, due.Date, existing?.Returned ?? false));
-            await Navigation.PopAsync();
+            if(DateField.Date is not DateTime date||!int.TryParse(Qty.Text,NumberStyles.None,CultureInfo.InvariantCulture,out var qty))throw new InvalidDataException("Enter a date and a whole-number quantity from 1 to 999.");
+            var seed=original??new Loan(Guid.NewGuid(),"","",date,false);
+            await store.SaveAsync(seed with {Item=ItemField.Text??"",Borrower=BorrowerField.Text??"",DueDate=date,Quantity=qty,Tag=TagField.Text??"",Category=CategoryField.Text??"",Location=LocationField.Text??"",Notes=NotesField.Text??""},action);
+            if(Navigation.NavigationStack.LastOrDefault()==this)await Navigation.PopAsync();
         }
-        catch (Exception ex) { await DisplayAlertAsync("Could not save", ex.Message, "OK"); }
-        finally { SaveButton.IsEnabled = true; }
+        catch(Exception ex){await DisplayAlertAsync("Could not save",ex.Message,"OK");}
+        finally{Save.IsEnabled=true;}
     }
 }

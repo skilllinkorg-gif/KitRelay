@@ -1,35 +1,55 @@
 <?xml version="1.0" encoding="utf-8" ?>
-<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
-             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
-             xmlns:local="clr-namespace:KitRelay" x:Class="KitRelay.MainPage"
-             Title="KitRelay" SafeAreaEdges="Container" BackgroundColor="{AppThemeBinding Light=#EFF5F3, Dark=#102421}">
-    <Grid RowDefinitions="Auto,Auto,Auto,*" RowSpacing="8" Padding="16,12">
-        <VerticalStackLayout Spacing="2">
-            <Label Text="EQUIPMENT HANDOFF LOG" FontAttributes="Bold" FontSize="12" />
-            <Label x:Name="Summary" FontSize="21" FontAttributes="Bold" />
-        </VerticalStackLayout>
-        <Grid Grid.Row="1" ColumnDefinitions="*,*" ColumnSpacing="8">
-            <Button Text="New handoff" BackgroundColor="#006453" TextColor="White" Clicked="AddClicked" />
-            <Button Grid.Column="1" Text="Export JSON" Clicked="ExportClicked" />
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui" xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml" xmlns:local="clr-namespace:KitRelay"
+             x:Class="KitRelay.MainPage" Title="KitRelay" SafeAreaEdges="All" BackgroundColor="{AppThemeBinding Light=#F1F5FA, Dark=#101827}">
+    <ContentPage.Resources>
+        <Style x:Key="NavButton" TargetType="Button">
+            <Setter Property="CornerRadius" Value="12" />
+            <Setter Property="FontSize" Value="12" />
+            <Setter Property="FontAttributes" Value="Bold" />
+            <Setter Property="MinimumHeightRequest" Value="44" />
+            <Setter Property="Padding" Value="4,0" />
+            <Setter Property="BackgroundColor" Value="{AppThemeBinding Light=#E2ECFB, Dark=#234064}" />
+            <Setter Property="TextColor" Value="{AppThemeBinding Light=#173B6B, Dark=White}" />
+        </Style>
+    </ContentPage.Resources>
+    <Grid Padding="12,6" RowSpacing="5" RowDefinitions="Auto,Auto,Auto,Auto,Auto,*,Auto">
+        <Border StrokeThickness="0" StrokeShape="RoundRectangle 18" BackgroundColor="#18375F" Padding="12,8">
+            <VerticalStackLayout Spacing="4">
+                <Label Text="Loan dashboard" TextColor="White" FontAttributes="Bold" FontSize="22" />
+                <Grid ColumnDefinitions="*,*,*" ColumnSpacing="4">
+                    <Label x:Name="ActiveMetric" Text="0 active" TextColor="#CDE2FF" FontSize="12" VerticalOptions="Center" />
+                    <Button Grid.Column="1" x:Name="OverdueMetric" Style="{StaticResource NavButton}" BackgroundColor="#FCE4D9" TextColor="#792A22" Text="0 overdue" Clicked="QuickOverdue" />
+                    <Label Grid.Column="2" x:Name="SoonMetric" Text="0 due soon" TextColor="#CDE2FF" FontSize="12" VerticalOptions="Center" HorizontalTextAlignment="End" />
+                </Grid>
+            </VerticalStackLayout>
+        </Border>
+        <SearchBar Grid.Row="1" x:Name="Search" TextChanged="Changed" Placeholder="Search item, borrower, or tag" />
+        <Grid Grid.Row="2" ColumnDefinitions="*,*" ColumnSpacing="8">
+            <Picker x:Name="StatusFilter" Title="Status" SelectedIndexChanged="FilterChanged" />
+            <Picker Grid.Column="1" x:Name="Sort" Title="Sort" SelectedIndexChanged="SortChanged" />
         </Grid>
-        <HorizontalStackLayout Grid.Row="2" Spacing="10">
-            <Switch x:Name="ActiveOnly" Toggled="FilterChanged" SemanticProperties.Description="Show active loans only" />
-            <Label Text="Show active loans only" VerticalOptions="Center" />
-        </HorizontalStackLayout>
-        <CollectionView Grid.Row="3" x:Name="LoanList" SelectionMode="Single"
-                        SelectionChanged="LoanSelected" EmptyView="No handoffs to show.">
+        <Grid Grid.Row="3" ColumnDefinitions="*,Auto" ColumnSpacing="8">
+            <Picker x:Name="CategoryFilter" Title="Category" SelectedIndexChanged="Changed" />
+            <Button Grid.Column="1" Text="New handoff" Style="{StaticResource NavButton}" BackgroundColor="#184D91" TextColor="White" Padding="10,0" Clicked="Add" />
+        </Grid>
+        <Label Grid.Row="4" x:Name="ResultCount" FontSize="12" TextColor="{AppThemeBinding Light=#405574, Dark=#ADC0DA}" />
+        <CollectionView Grid.Row="5" x:Name="Results" SelectionMode="Single" SelectionChanged="Selected" EmptyView="No matching handoffs. Change a filter or add a handoff.">
             <CollectionView.ItemTemplate>
                 <DataTemplate x:DataType="local:Loan">
-                    <Border Padding="13" Margin="0,0,0,8" Stroke="#619188"
-                            BackgroundColor="{AppThemeBinding Light=White, Dark=#1A3630}">
-                        <VerticalStackLayout Spacing="3">
-                            <Label Text="{Binding Item}" FontSize="17" FontAttributes="Bold" />
-                            <Label Text="{Binding Detail}" />
-                            <Label Text="{Binding Status}" FontSize="12" FontAttributes="Bold" />
+                    <Border StrokeThickness="0" StrokeShape="RoundRectangle 16" Padding="12" Margin="0,0,0,8" BackgroundColor="{AppThemeBinding Light=White, Dark=#1A2940}">
+                        <VerticalStackLayout Spacing="4">
+                            <Label Text="{Binding Title}" FontSize="17" FontAttributes="Bold" TextColor="{AppThemeBinding Light=#142945, Dark=#F2F6FF}" />
+                            <Label Text="{Binding Subtitle}" FontSize="13" TextColor="{AppThemeBinding Light=#405574, Dark=#C0D0E6}" />
+                            <Label Text="{Binding Category}" FontSize="12" TextColor="{AppThemeBinding Light=#245595, Dark=#B7D0F7}" />
                         </VerticalStackLayout>
                     </Border>
                 </DataTemplate>
             </CollectionView.ItemTemplate>
         </CollectionView>
+        <Grid Grid.Row="6" ColumnDefinitions="*,*,*" ColumnSpacing="6">
+            <Button Text="Inventory" Style="{StaticResource NavButton}" Clicked="OpenInventory" />
+            <Button Grid.Column="1" Text="Agenda" Style="{StaticResource NavButton}" Clicked="OpenAgenda" />
+            <Button Grid.Column="2" Text="Workspace" Style="{StaticResource NavButton}" Clicked="Tools" />
+        </Grid>
     </Grid>
 </ContentPage>

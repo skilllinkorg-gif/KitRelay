@@ -10,7 +10,7 @@ internal sealed class InventoryPage : ContentPage
     private bool busy;
     public InventoryPage(LoanStore store)
     {
-        this.store=store;Title="Equipment catalog";SafeAreaEdges=SafeAreaEdges.All;KitDesign.Theme(this);
+        this.store=store;Title="Equipment catalog";SafeAreaEdges=SafeAreaEdges.All;
         var header=new VerticalStackLayout{Spacing=6,Children={KitDesign.Label("Inventory workspace",23,true),stats}};
         var create=KitDesign.Button("Add equipment",true);
         create.Clicked+=async(_,_)=>await Guard(()=>Navigation.PushAsync(new EquipmentEditorPage(store,null)));
@@ -18,7 +18,7 @@ internal sealed class InventoryPage : ContentPage
         var layout=new Grid{Padding=14,RowSpacing=10};
         layout.RowDefinitions.Add(new RowDefinition{Height=GridLength.Auto});
         layout.RowDefinitions.Add(new RowDefinition{Height=GridLength.Star});
-        layout.Children.Add(controls);layout.Children.Add(list);Grid.SetRow(list,1);Content=layout;
+        layout.Children.Add(controls);layout.Children.Add(list);Grid.SetRow(list,1);PageChrome.Attach(this, layout);
         search.TextChanged+=(_,_)=>Render();view.SelectedIndexChanged+=(_,_)=>Render();
         list.ItemTemplate=new DataTemplate(()=>new EquipmentRow());
         list.SelectionChanged+=Selected;

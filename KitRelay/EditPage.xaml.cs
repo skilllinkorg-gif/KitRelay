@@ -10,6 +10,7 @@ public partial class EditPage : ContentPage
         DateField.MaximumDate=new DateTime(2100,12,31);DateField.MinimumDate=new DateTime(1900,1,1);DateField.Date=original?.DueDate??DateTime.Today.AddDays(1);
         ItemField.Text=original?.Item;BorrowerField.Text=original?.Borrower;Qty.Text=(original?.Quantity??1).ToString(CultureInfo.InvariantCulture);
         TagField.Text=original?.Tag;CategoryField.Text=original?.Category;LocationField.Text=original?.Location;NotesField.Text=original?.Notes;
+        PageChrome.Attach(this, Content ?? throw new InvalidOperationException("Editor layout missing."));
     }
     private async void SaveClicked(object? s,EventArgs e)
     {

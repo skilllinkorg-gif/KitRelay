@@ -7,8 +7,7 @@ public abstract class ToolPage : ContentPage
     {
         Title = title;
         SafeAreaEdges = global::Microsoft.Maui.SafeAreaEdges.All;
-        KitDesign.Theme(this);
-        Content=new ScrollView{Content=Body};
+        PageChrome.Attach(this, new ScrollView { Content = Body });
     }
     protected void Text(string text,bool heading=false)=>Body.Children.Add(KitDesign.Label(text,heading?23:15,heading));
     protected void Action(string text,Func<Task> work)
